@@ -26,6 +26,8 @@ import { Stale, readRemote, removeRemote, writeRemote } from "./sync.js";
 const MOD = "scratchpad";
 const PANEL = "scratchpad-panel";
 const ICON = `mods/${MOD}/pad.svg`;
+// Height of the tab strip sheet-tabs draws at the bottom of its bar.
+const TAB_STRIP = 35;
 const SEND = "scratchpad_send";
 const dir = () => `${appHome()}/data/${MOD}`;
 const fileFor = (space) => `${dir()}/${encodeURIComponent(space)}.md`;
@@ -444,25 +446,25 @@ class Button {
     this.track(cx);
     const t = theme();
     const on = panelShown();
-    return h_flex()
-      .size_full()
-      .items_center()
-      .pr(10)
-      .bg(t.chrome)
-      .border_b(1)
-      .border_color(t.border)
-      .child(
-        h_flex()
+    const bare = props()?.bare === true;
+    // Beside sheet-tabs (bare), sit in the same bottom strip as its Files and Changes buttons.
+    const button = h_flex()
           .id("scratchpad-button")
-          .h(26).px(8).gap(5).flex_none().items_center().rounded(6)
-          .text_size(12)
+          .when(!bare, (el) => el.h(26).px(8).gap(5).rounded(6).text_size(12))
+          .when(bare, (el) => el.h(28).px(9).gap(6).rounded(7).text_size(12.5))
+          .flex_none().items_center()
           .bg(on ? t.selected : t.chrome)
           .text_color(on ? t.foreground : t.muted)
           .hover((s) => s.bg(t.hover))
           .on_click(() => toggle({ hide: true }))
           .child(svg(ICON).size(14))
-          .child("Pad"),
-      );
+          .child("Pad");
+    return h_flex()
+      .size_full()
+      .pr(10)
+      .bg(t.chrome)
+      .when(!bare, (el) => el.items_center().border_b(1).border_color(t.border).child(button))
+      .when(bare, (el) => el.items_end().child(h_flex().h(TAB_STRIP).flex_none().items_center().child(button)));
   }
 }
 
@@ -872,17 +874,19 @@ class Pad {
     }
     const t = theme();
     const thumbs = this.thumbnails(t);
+    const bare = props()?.bare === true;
     return v_flex()
       .id("scratchpad")
       .key_context("ScratchPad")
       .on_action(SEND, (_e, cx) => this.trySend(cx, this.snapshot()))
       .on_modifiers_changed((e, cx) => this.onModifiers(e, cx))
       .on_drop((e, cx) => this.addImages(e.paths ?? [], cx))
-      .size_full().min_h(0).rounded(10).overflow_hidden()
-      .bg(t.background).border_1().border_color(t.border)
+      .size_full().min_h(0).overflow_hidden()
+      .when(!bare, (el) => el.rounded(10).bg(t.background).border_1().border_color(t.border))
       .text_color(t.foreground).text_size(13)
       .child(
-        h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
+        h_flex().h(bare ? 32 : 42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
+          .when(bare, (el) => el.text_size(12.5))
           .child(div().font_semibold().child("Scratch Pad"))
           .when(!!this.headerNote(), (el) => el.child(
             div().text_size(11).text_color(t.dim).truncate().child(this.headerNote()))),
